@@ -1,0 +1,13 @@
+{
+  "name": "agent-runbook-proof-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "agent-runbook-proof-kit": "./src/index.js"
+  },
+  "scripts": {
+    "demo": "node src/index.js fixtures/good-workspace --out proof-report.md --json proof-report.json",
+    "test": "node --test"
+  }
+}
