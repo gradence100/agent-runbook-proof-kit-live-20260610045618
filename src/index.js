@@ -239,12 +239,15 @@ function readWorkspace(target, explicitConfigPath = null) {
   const targetStat = statSync(resolved);
   const root = targetStat.isDirectory() ? resolved : resolve(dirname(resolved));
   const readmePath = targetStat.isDirectory() ? join(root, 'README.md') : resolved;
-  const docs = readDocs(root, DEFAULT_CONFIG.ignoreDirs);
+  const configPath = findConfigPath(root, explicitConfigPath);
+  const configText = configPath ? readIfExists(configPath) : '';
+  const scanConfig = parseConfigText(configText, configPath);
+  const ignoreDirs = Array.isArray(scanConfig.ignoreDirs) ? scanConfig.ignoreDirs : DEFAULT_CONFIG.ignoreDirs;
+  const docs = readDocs(root, ignoreDirs);
   const workflowFiles = listWorkflowFiles(root);
   const licensePath = ['LICENSE', 'LICENSE.md', 'COPYING'].map((name) => join(root, name)).find(existsSync) || null;
-  const configPath = findConfigPath(root, explicitConfigPath);
   const topLevelFiles = readdirSync(root)
-    .filter((entry) => !DEFAULT_CONFIG.ignoreDirs.includes(entry))
+    .filter((entry) => !ignoreDirs.includes(entry))
     .sort();
   return {
     target,
@@ -260,7 +263,7 @@ function readWorkspace(target, explicitConfigPath = null) {
     docs,
     workflowFiles,
     configPath: configPath ? relativeOrName(root, configPath) : null,
-    configText: configPath ? readIfExists(configPath) : '',
+    configText,
     licenseExists: Boolean(licensePath),
     licensePath: licensePath ? relativeOrName(root, licensePath) : null,
     inventory: {
@@ -277,14 +280,7 @@ function readWorkspace(target, explicitConfigPath = null) {
 }
 
 function loadConfig(workspace, args) {
-  let fileConfig = {};
-  if (workspace.configText.trim()) {
-    try {
-      fileConfig = JSON.parse(workspace.configText);
-    } catch (error) {
-      throw new Error(`Invalid config JSON in ${workspace.configPath}: ${error.message}`);
-    }
-  }
+  const fileConfig = parseConfigText(workspace.configText, workspace.configPath);
   return {
     ...DEFAULT_CONFIG,
     ...fileConfig,
@@ -448,10 +444,23 @@ function listWorkflowFiles(root) {
 }
 
 function findConfigPath(root, explicitConfigPath) {
-  if (explicitConfigPath) return resolve(explicitConfigPath);
+  if (explicitConfigPath) {
+    const resolved = resolve(explicitConfigPath);
+    if (!existsSync(resolved)) throw new Error(`Config file does not exist: ${explicitConfigPath}`);
+    return resolved;
+  }
   return ['agent-runbook-proof-kit.config.json', '.agent-runbook-proof-kit.json']
     .map((name) => join(root, name))
     .find(existsSync) || null;
+}
+
+function parseConfigText(configText, configPath = 'config') {
+  if (!String(configText || '').trim()) return {};
+  try {
+    return JSON.parse(configText);
+  } catch (error) {
+    throw new Error(`Invalid config JSON in ${configPath}: ${error.message}`);
+  }
 }
 
 function readIfExists(path) {

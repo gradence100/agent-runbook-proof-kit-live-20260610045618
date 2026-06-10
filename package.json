@@ -1,6 +1,6 @@
 {
   "name": "agent-runbook-proof-kit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Static proof reports for agent-ready repositories: safety, onboarding, trace, CI, and release evidence.",
   "type": "module",
   "license": "MIT",
@@ -14,7 +14,13 @@
     "SPEC.md",
     "CHANGELOG.md",
     "LICENSE",
-    "agent-runbook-proof-kit.config.json"
+    "agent-runbook-proof-kit.config.json",
+    "fixtures",
+    "test",
+    ".github",
+    "AGENTS.md",
+    "SECURITY.md",
+    "CONTRIBUTING.md"
   ],
   "keywords": [
     "agents",
@@ -39,6 +45,9 @@
     "demo": "node src/index.js fixtures/good-workspace --out proof-report.md --json proof-report.json",
     "proof:self": "node src/index.js . --out proof-report.md --json proof-report.json",
     "proof:weak": "node src/index.js fixtures/weak-workspace",
-    "test": "node --test"
+    "test": "node --test",
+    "pack:smoke": "npm pack --dry-run --json",
+    "proof:missing-config": "node -e \"import('./src/index.js').then(({ main }) => { try { main(['.', '--config', '/tmp/agent-runbook-proof-kit-missing.json']); process.exit(1); } catch (error) { if (!String(error.message).includes('Config file does not exist')) throw error; } })\"",
+    "quality:local": "npm test && npm run demo && npm run proof:self && npm run proof:missing-config && npm run pack:smoke"
   }
 }

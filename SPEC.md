@@ -33,7 +33,7 @@ The `agent_runbook_proof_v2` gate scores 12 checks across these categories:
 - Observability: trace-ready markdown and JSON proof artifacts.
 - Agent-readiness: `AGENTS.md` or equivalent operating rules.
 - Operability: configurable `minScore` and `requiredChecks`.
-- Release: license, changelog, package metadata, release notes.
+- Release: license, changelog, package metadata, release notes, package smoke, CI matrix, and community/security files.
 - Integration: stable machine-readable JSON output contract.
 
 ## Output Contract
@@ -59,7 +59,7 @@ Each finding includes `id`, `label`, `category`, `passed`, `weight`, `earned`, `
 
 - `minScore`: passing threshold from 0 to 100.
 - `requiredChecks`: check IDs that must pass regardless of score.
-- `ignoreDirs`: directories skipped during local inventory/doc scans.
+- `ignoreDirs`: directories skipped during local inventory/doc scans. Explicit missing config paths must fail instead of falling back to defaults.
 
 ## Acceptance
 
@@ -76,6 +76,8 @@ Each finding includes `id`, `label`, `category`, `passed`, `weight`, `earned`, `
 npm test
 npm run demo
 npm run proof:self
+npm run proof:missing-config
+npm run pack:smoke
 node src/index.js fixtures/weak-workspace
 ```
 
@@ -84,4 +86,6 @@ Expected results:
 - `npm test`: all tests pass.
 - `npm run demo`: strong fixture passes and writes proof reports.
 - `npm run proof:self`: this repository passes at 100/100.
+- `npm run proof:missing-config`: an explicit missing config path fails safely.
+- `npm run pack:smoke`: packaged files include the CLI, docs, fixtures, tests, and governance files needed for published usage.
 - weak fixture exits with status 1 and lists missing required checks.

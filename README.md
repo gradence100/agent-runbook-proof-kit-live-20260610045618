@@ -20,6 +20,7 @@ This CLI turns those expectations into a repeatable proof report without executi
 ```bash
 npm install
 npm test
+npm run pack:smoke
 node src/index.js . --out proof-report.md --json proof-report.json
 ```
 
@@ -108,15 +109,19 @@ The demo scans `fixtures/good-workspace`, writes `proof-report.md` and `proof-re
 
 ## CI Usage
 
-This repository includes `.github/workflows/ci.yml` with three checks:
+This repository includes `.github/workflows/ci.yml` with a Node 18/20/22 matrix and release-smoke checks:
 
 ```bash
 npm test
 npm run demo
 npm run proof:self
+npm run proof:missing-config
+npm run pack:smoke
+npm run proof:missing-config
+npm run pack:smoke
 ```
 
-For another project, use:
+The package smoke uses `npm pack --dry-run --json` so maintainers catch missing files before publishing. For another project, use:
 
 ```yaml
 - run: npm test
@@ -124,6 +129,10 @@ For another project, use:
 ```
 
 Upload `proof-report.json` as a CI artifact if you want trace, chronicle, or collaboration-card systems to cite exact evidence later.
+
+## Maintainer And Security Workflow
+
+This repository includes `SECURITY.md`, `CONTRIBUTING.md`, issue templates, a PR template, and Dependabot configuration. New checks should include both a passing fixture and a failing/error-path fixture before release.
 
 ## Safety Boundary
 
@@ -141,6 +150,10 @@ Unlike an agent harness such as ECC or Hermes Agent, it does not orchestrate age
 npm test
 npm run demo
 npm run proof:self
+npm run proof:missing-config
+npm run pack:smoke
+npm run proof:missing-config
+npm run pack:smoke
 ```
 
 No external service or token is required.

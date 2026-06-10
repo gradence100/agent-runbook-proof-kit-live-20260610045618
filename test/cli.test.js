@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -98,8 +99,48 @@ test('readme target resolves workspace inventory without executing scripts', () 
   }), /Trace-ready proof artifacts/);
 });
 
+
+
+test('explicit missing config path fails instead of silently using defaults', () => {
+  assert.throws(
+    () => main(['fixtures/good-workspace', '--config', '/tmp/agent-runbook-proof-missing-config.json']),
+    /Config file does not exist/
+  );
+});
+
+test('configured ignoreDirs are applied before workspace docs are scanned', () => {
+  const temp = mkdtempSync(join(tmpdir(), 'agent-runbook-proof-ignore-'));
+  try {
+    mkdirSync(join(temp, 'docs', 'ignored'), { recursive: true });
+    writeFileSync(join(temp, 'README.md'), `# Demo\n\nQuickstart and target user.\n`, 'utf8');
+    writeFileSync(join(temp, 'docs', 'kept.md'), 'kept evidence', 'utf8');
+    writeFileSync(join(temp, 'docs', 'ignored', 'secret.md'), 'ignored evidence', 'utf8');
+    writeFileSync(join(temp, 'agent-runbook-proof-kit.config.json'), JSON.stringify({ ignoreDirs: ['ignored'] }), 'utf8');
+
+    const workspace = readWorkspace(temp);
+    assert.deepEqual(workspace.inventory.docs, ['docs/kept.md']);
+    assert.doesNotMatch(workspace.docsText, /ignored evidence/);
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+});
+
 test('argument parser rejects invalid score overrides', () => {
   assert.throws(() => parseArgs(['.', '--min-score', '101']), /between 0 and 100/);
+});
+
+
+
+test('npm pack dry-run includes demo fixtures, tests, and governance files', () => {
+  const result = spawnSync('npm', ['pack', '--dry-run', '--json'], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const [payload] = JSON.parse(result.stdout);
+  const files = payload.files.map((file) => file.path);
+  assert.ok(files.includes('fixtures/good-workspace/README.md'));
+  assert.ok(files.includes('fixtures/weak-workspace/README.md'));
+  assert.ok(files.includes('test/cli.test.js'));
+  assert.ok(files.includes('SECURITY.md'));
+  assert.ok(files.includes('CONTRIBUTING.md'));
 });
 
 test('init creates a reusable config file', () => {
