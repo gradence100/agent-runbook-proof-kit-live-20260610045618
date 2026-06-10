@@ -1,13 +1,44 @@
 {
   "name": "agent-runbook-proof-kit",
-  "version": "0.1.0",
-  "private": true,
+  "version": "0.2.0",
+  "description": "Static proof reports for agent-ready repositories: safety, onboarding, trace, CI, and release evidence.",
   "type": "module",
+  "license": "MIT",
   "bin": {
     "agent-runbook-proof-kit": "./src/index.js"
   },
+  "files": [
+    "src",
+    "docs",
+    "README.md",
+    "SPEC.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "agent-runbook-proof-kit.config.json"
+  ],
+  "keywords": [
+    "agents",
+    "runbook",
+    "release-gate",
+    "readme",
+    "cli",
+    "ci"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gradence100/agent-runbook-proof-kit-live-20260610045618.git"
+  },
+  "bugs": {
+    "url": "https://github.com/gradence100/agent-runbook-proof-kit-live-20260610045618/issues"
+  },
+  "homepage": "https://github.com/gradence100/agent-runbook-proof-kit-live-20260610045618#readme",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "demo": "node src/index.js fixtures/good-workspace --out proof-report.md --json proof-report.json",
+    "proof:self": "node src/index.js . --out proof-report.md --json proof-report.json",
+    "proof:weak": "node src/index.js fixtures/weak-workspace",
     "test": "node --test"
   }
 }

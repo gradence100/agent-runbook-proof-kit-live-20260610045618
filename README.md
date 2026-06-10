@@ -1,27 +1,102 @@
 # Agent Runbook Proof Kit
 
-Agent Runbook Proof Kit is a local CLI for developers and small teams adopting coding agents across Claude Code, Codex, Cursor, MCP, and similar workflows. It checks whether a repository gives humans enough evidence to trust an agent runbook before onboarding teammates or publishing the project.
+Agent Runbook Proof Kit is a local, static CLI that proves whether an agent-ready repository has enough public evidence for humans to trust it: clear user pain, quickstart, demo output, tests, CI, safety boundaries, trace artifacts, release notes, and a machine-readable quality report.
 
-## Target User And Pain
+It is designed for maintainers adopting coding agents across Claude Code, Codex, Cursor, MCP, custom swarms, and similar workflows.
 
-For maintainers using coding agents, agent setup rules often spread across `README.md`, `AGENTS.md`, package scripts, trace files, and release notes. The pain is not that teams lack another checklist; it is that they cannot quickly prove a workspace has a safe first-run path, verification commands, trace readiness, and release boundaries without executing untrusted scripts.
+## Why This Exists
+
+Agent projects often fail in boring but costly ways:
+
+- The README says “run the agent” but does not explain the target user or first useful command.
+- Safety rules live in scattered prompts, `AGENTS.md`, release notes, and tribal knowledge.
+- A demo works locally but leaves no JSON evidence for CI, audits, chronicles, or collaboration cards.
+- A project gets published before tests, license, trace readiness, and release boundaries are visible.
+
+This CLI turns those expectations into a repeatable proof report without executing the target repository.
 
 ## Quickstart
 
 ```bash
 npm install
 npm test
-node src/index.js fixtures/good-workspace --out proof-report.md --json proof-report.json
+node src/index.js . --out proof-report.md --json proof-report.json
 ```
 
-Expected output:
+Expected output for this repository:
 
 ```text
 PASS Agent Runbook Proof Kit
-Score: 8/8
+Target: .
+Score: 100/100
 Report: proof-report.md
 JSON: proof-report.json
 ```
+
+Try a deliberately weak fixture:
+
+```bash
+node src/index.js fixtures/weak-workspace
+```
+
+Expected weak output starts with `NEEDS_WORK` and lists missing required checks.
+
+## What It Checks
+
+The quality gate is weighted, evidence-based, and configurable:
+
+| Area | Example Evidence |
+|---|---|
+| Positioning | Target user, pain, and differentiation from alternatives |
+| Activation | Quickstart, first-run command, demo, expected output |
+| Trust | Local verification command and `.github/workflows` CI |
+| Safety | No tokens, no external writes, no untrusted script execution |
+| Observability | Markdown and JSON proof reports for trace/chronicle/card systems |
+| Agent-readiness | `AGENTS.md` or equivalent operating rules |
+| Operability | Configurable `minScore` and `requiredChecks` |
+| Release | License, changelog, package metadata, release readiness |
+| Integration | Stable `schema_version: agent_runbook_proof_v2` JSON output |
+
+## Configuration
+
+Use `agent-runbook-proof-kit.config.json` to raise or lower the quality bar:
+
+```json
+{
+  "minScore": 90,
+  "requiredChecks": [
+    "target_user_or_pain",
+    "install_or_first_run",
+    "verification_and_ci",
+    "agent_safety_boundary",
+    "license_decision",
+    "machine_readable_output"
+  ]
+}
+```
+
+Override from the CLI when needed:
+
+```bash
+node src/index.js . --min-score 95 --json proof-report.json
+```
+
+## Output Contract
+
+The JSON report is stable enough for CI and future agents:
+
+```json
+{
+  "schema_version": "agent_runbook_proof_v2",
+  "status": "PASS",
+  "score_percent": 100,
+  "missing_required": [],
+  "inventory": {},
+  "findings": []
+}
+```
+
+Each finding includes `id`, `category`, `passed`, `weight`, `earned`, `evidence`, and `remediation`. The markdown report mirrors the same evidence in a human-readable table.
 
 ## Demo
 
@@ -29,40 +104,46 @@ JSON: proof-report.json
 npm run demo
 ```
 
-The demo scans `fixtures/good-workspace`, writes `proof-report.md`, and prints a PASS summary. To see failure guidance, run:
+The demo scans `fixtures/good-workspace`, writes `proof-report.md` and `proof-report.json`, and prints a PASS summary.
+
+## CI Usage
+
+This repository includes `.github/workflows/ci.yml` with three checks:
 
 ```bash
-node src/index.js fixtures/weak-workspace
+npm test
+npm run demo
+npm run proof:self
 ```
 
-Expected weak output includes missing quickstart, demo, verification, trace, safety, differentiation, and license checks.
+For another project, use:
 
-## What It Checks
+```yaml
+- run: npm test
+- run: npx agent-runbook-proof-kit . --min-score 90 --json proof-report.json
+```
 
-- Target user or pain is stated clearly.
-- Install and first-run command are visible.
-- Demo or expected output is present.
-- Verification or test command is documented.
-- Agent safety boundary says no tokens, no external writes, and no untrusted script execution.
-- Trace or audit evidence exists for future chronicle/story/card generation.
-- Competitor, alternative, or differentiation context is explained.
-- License decision exists in `README.md` or a `LICENSE` file.
-
-## Why This vs Alternatives
-
-Unlike a generic README linter, Agent Runbook Proof Kit focuses on agent-workspace evidence: `AGENTS.md`, safety boundaries, trace readiness, release-gate language, and deterministic proof artifacts. Unlike an agent harness such as ECC or Hermes Agent, it does not orchestrate agents; it verifies whether the repo around those agents is understandable and safe enough for humans to review.
+Upload `proof-report.json` as a CI artifact if you want trace, chronicle, or collaboration-card systems to cite exact evidence later.
 
 ## Safety Boundary
 
-The CLI only reads local files and writes reports requested by the user. It never executes repository scripts, never reads environment secrets, never creates GitHub repositories, never opens issues or PRs, never publishes packages, and never performs network calls.
+The CLI only performs static local file inspection. It never executes repository scripts from the scanned workspace, never reads environment secrets, never calls network APIs, never creates GitHub repositories, never opens issues or PRs, and never publishes packages.
+
+## Why This vs Alternatives
+
+Unlike a generic README linter, Agent Runbook Proof Kit focuses on agent-workspace evidence: `AGENTS.md`, safety boundaries, trace readiness, release gates, CI, and deterministic proof artifacts.
+
+Unlike an agent harness such as ECC or Hermes Agent, it does not orchestrate agents. It verifies whether the repository around those agents is understandable, safe, and release-ready enough for humans to review.
 
 ## Verification
 
 ```bash
 npm test
+npm run demo
+npm run proof:self
 ```
 
-Tests use Node's built-in test runner and fixture workspaces. No external service or token is required.
+No external service or token is required.
 
 ## License
 

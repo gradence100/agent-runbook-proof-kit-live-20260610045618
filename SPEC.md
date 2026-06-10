@@ -4,35 +4,70 @@
 
 - Candidate: agent-runbook-proof-kit-01
 - Decision: build
-- Result count: 5
+- Current version: 0.2.0
+
+## Product Goal
+
+Agent Runbook Proof Kit converts an agent-ready repository into a verifiable proof report. It checks whether humans can trust the project before onboarding teammates or publishing it: target user, first-run path, demo output, CI, safety boundaries, trace readiness, agent instructions, configuration, release metadata, and machine-readable evidence.
 
 ## Wedge
 
-a local CLI that converts an agent workspace into a verifiable runbook proof: it checks prompt-tail context, skills, safety gates, trace readiness, and produces a human-readable PASS/FAIL artifact without sending code anywhere
+A local-only static scanner that is stricter than a README linter but safer than an agent harness. It does not execute target repository scripts or read secrets. It turns release-readiness expectations into a weighted proof report that can be used by CI, debug trace, chronicle, and collaboration-card systems.
 
-## Top Findings
+## Non-Goals
 
-- Pain is real for agent-heavy teams because safety rules, skills, memory and verification drift across tools.
-- Main risk is checklist fatigue; the proof must be concrete and runnable, not prose-only.
-- Smallest useful path is static workspace scanner plus markdown/json proof report.
-- Do not execute project scripts; inspect files only and ship fixtures for weak/good workspaces.
-- First screen should promise a two-minute local proof for agent runbook readiness.
-- README needs install, quickstart, demo output, safety boundary, alternatives, tests and license.
-- Demo can run against fixtures/good-workspace and fixtures/weak-workspace with deterministic PASS/FAIL output.
-- Expected output should include target-user, quickstart, verification, trace, safety and release-gate checks.
-- Release is safe only if package stays private false at publish time, README documents no external writes, tests pass, and LICENSE exists.
-- Package publish can remain disabled until npm token and owner review are available.
+- Do not orchestrate agents.
+- Do not call LLMs.
+- Do not execute scanned workspace scripts.
+- Do not perform network calls, GitHub writes, issue creation, PR creation, releases, or package publishing.
+- Do not replace human release judgment; produce evidence for it.
 
-## Blockers
+## Quality Checks
 
-- None recorded.
+The `agent_runbook_proof_v2` gate scores 12 checks across these categories:
+
+- Positioning: target user, pain, and differentiation.
+- Activation: install, first-run, demo, expected output.
+- Trust: verification command and CI workflow.
+- Safety: no tokens, no external writes, no untrusted scripts, no network calls.
+- Observability: trace-ready markdown and JSON proof artifacts.
+- Agent-readiness: `AGENTS.md` or equivalent operating rules.
+- Operability: configurable `minScore` and `requiredChecks`.
+- Release: license, changelog, package metadata, release notes.
+- Integration: stable machine-readable JSON output contract.
+
+## Output Contract
+
+JSON reports use:
+
+```json
+{
+  "schema_version": "agent_runbook_proof_v2",
+  "status": "PASS",
+  "score_percent": 100,
+  "missing_required": [],
+  "inventory": {},
+  "findings": []
+}
+```
+
+Each finding includes `id`, `label`, `category`, `passed`, `weight`, `earned`, `reason`, `remediation`, and `evidence`.
+
+## Configuration
+
+`agent-runbook-proof-kit.config.json` supports:
+
+- `minScore`: passing threshold from 0 to 100.
+- `requiredChecks`: check IDs that must pass regardless of score.
+- `ignoreDirs`: directories skipped during local inventory/doc scans.
 
 ## Acceptance
 
 - Reads a local workspace directory or README file.
-- Checks target user/pain, first-run path, demo output, verification, safety boundary, trace readiness, differentiation, and license decision.
-- Produces a concise terminal summary plus optional markdown and JSON proof reports.
-- Uses deterministic fixtures for weak and strong workspaces.
+- Produces terminal, markdown, and JSON proof reports.
+- Fails weak workspaces with required-check blockers and remediation.
+- Passes a strong fixture and this repository under a strict 90+ score gate.
+- Includes CI, changelog, config, docs, package metadata, license, and agent instructions.
 - Makes no external network or GitHub write calls and never executes untrusted repository scripts.
 
 ## Verification
@@ -40,5 +75,13 @@ a local CLI that converts an agent workspace into a verifiable runbook proof: it
 ```bash
 npm test
 npm run demo
+npm run proof:self
 node src/index.js fixtures/weak-workspace
 ```
+
+Expected results:
+
+- `npm test`: all tests pass.
+- `npm run demo`: strong fixture passes and writes proof reports.
+- `npm run proof:self`: this repository passes at 100/100.
+- weak fixture exits with status 1 and lists missing required checks.

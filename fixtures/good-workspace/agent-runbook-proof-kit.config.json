@@ -1,0 +1,11 @@
+{
+  "minScore": 90,
+  "requiredChecks": [
+    "target_user_or_pain",
+    "install_or_first_run",
+    "verification_and_ci",
+    "agent_safety_boundary",
+    "license_decision",
+    "machine_readable_output"
+  ]
+}

@@ -1,0 +1,6 @@
+node_modules/
+coverage/
+dist/
+proof-report.md
+proof-report.json
+.DS_Store
